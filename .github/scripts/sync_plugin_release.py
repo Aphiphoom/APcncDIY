@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Publish the highest AP Cabinet Pro RBZ asset from the fixed GitHub release."""
 
+import io
 import json
+import zipfile
 import os
 import re
 import sys
@@ -37,6 +39,63 @@ def version_tuple(value):
     if not match:
         raise ValueError(f"Invalid version: {value!r}")
     return tuple(map(int, match.groups()))
+
+
+def validate_release_asset(asset, version):
+    # Validate the actual uploaded bytes, not the filename or asset size alone.
+    request = urllib.request.Request(
+        asset["browser_download_url"],
+        headers={"User-Agent": "apcncdiy-version-sync"},
+    )
+    limit = 100 * 1024 * 1024
+    if not 0 < asset["size"] <= limit:
+        raise RuntimeError("RBZ exceeds validation size limit")
+    with urllib.request.urlopen(request, timeout=60) as response:
+        payload = response.read(limit + 1)
+    if len(payload) != asset["size"]:
+        raise RuntimeError("RBZ download size mismatch")
+    try:
+        with zipfile.ZipFile(io.BytesIO(payload)) as archive:
+            files = [item for item in archive.infolist() if not item.is_dir()]
+            names = [item.filename for item in files]
+            if len(set(name.casefold() for name in names)) != len(names):
+                raise RuntimeError("RBZ contains duplicate paths")
+            if any(name.startswith("/") or "\\" in name or
+                   ".." in name.split("/") for name in names):
+                raise RuntimeError("RBZ contains unsafe paths")
+            if sum(item.file_size for item in files) > 300 * 1024 * 1024:
+                raise RuntimeError("RBZ expanded size exceeds validation limit")
+            if archive.testzip() is not None:
+                raise RuntimeError("RBZ CRC validation failed")
+            # The root SketchUp registration loader is intentionally readable.
+            # All Ruby implementation files under the plugin must be encrypted.
+            required = {
+                "ap_cabinet_pro/main.rbe",
+                "ap_cabinet_pro/core/builder.rbe",
+                "ap_cabinet_pro/ui/manual_fitting_tool.rbe",
+            }
+            missing = required.difference(names)
+            if missing:
+                raise RuntimeError("Missing encrypted Ruby modules: " + ", ".join(sorted(missing)))
+            plain = [name for name in names
+                     if name.lower().endswith((".rb", ".rbs")) and name != "ap_cabinet_pro.rb"]
+            if plain:
+                raise RuntimeError("Unencrypted Ruby files: " + ", ".join(plain[:10]))
+            for name in names:
+                if name.lower().endswith(".rbe"):
+                    with archive.open(name) as module:
+                        prefix = module.read(512)
+                    if len(prefix) < 16 or prefix.lstrip().startswith(
+                        (b"require ", b"require_relative ", b"module ", b"class ", b"#")
+                    ):
+                        raise RuntimeError("Invalid or plaintext-looking RBE: " + name)
+            loader = archive.read("ap_cabinet_pro.rb").decode("utf-8")
+            match = re.search(r"(?m)^\s*VERSION\s*=\s*['\"](\d+\.\d+\.\d+)['\"]", loader)
+            if not match or match.group(1) != version:
+                raise RuntimeError("RBZ internal VERSION does not match asset name")
+    except (zipfile.BadZipFile, OSError, KeyError, UnicodeError) as exc:
+        raise RuntimeError("Invalid release RBZ: " + str(exc)) from exc
+    print(f"RBZ structural encryption validation passed: {version}")
 
 
 def main():
@@ -77,6 +136,7 @@ def main():
 
     # Preserve the release filename's zero-padded version (e.g. 2.2.009).
     version = asset["name"][len("AP_Cabinet_Pro_V"):-len(".rbz")]
+    validate_release_asset(asset, version)
     desired = {
         "latest_version": version,
         "file_name": asset["name"],

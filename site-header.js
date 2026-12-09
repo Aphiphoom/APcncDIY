@@ -115,6 +115,7 @@
         <a class="apsh-adminlink" href="admin-documents.html">ออกเอกสาร</a>
         <a class="apsh-adminlink" href="admin-products.html">สินค้า</a>
         <a class="apsh-adminlink" href="admin-shop.html">รายการคำสั่งซื้อ</a>
+        <a class="apsh-adminlink" href="admin-runtime.html">Runtime Management</a>
         <a class="apsh-adminlink" href="manual-editor.html">คู่มือ</a>
         <button id="apshAdminRefresh" class="apsh-adminlink" type="button">รีเฟรช</button>
       </div>`:'';

@@ -362,7 +362,7 @@
     <div class="card">
       <h3>รายละเอียดเอกสาร</h3>
       <div class="grid g2">
-        <div class="fld"><label>เลขที่เอกสาร</label><input data-k="doc.number"></div>
+        <div class="fld"><label>เลขที่เอกสาร</label><input data-k="doc.number"><small id="draftNumberHelp" style="display:none;color:#9a3412;margin-top:4px;">จองเลขแล้ว · กดพิมพ์ / บันทึก PDF เพื่อออกเลขจริง</small></div>
         <div class="fld"><label>วันที่</label><input type="date" data-k="doc.date"></div>
       </div>
       <div class="grid g2" style="margin-top:10px">
@@ -562,6 +562,7 @@ let customers = [];
 let products = [];
 let deletedHistory = {};
 let currentHistoryId = null;
+let draftBaseSavedAt=null, draftSaving=false;
 const dirtyCustomers=new Set(), dirtyProducts=new Set();
 const dirtyNumberGroups=new Set(); let profileDirty=false;
 let activeSync=null;
@@ -608,7 +609,10 @@ function fmtDate(iso,mode){ if(!iso)return''; const [y,m,d]=iso.split('-').map(N
 function yy(iso){ return String(+((iso||todayISO()).slice(0,4))).slice(-2); }
 function genNumber(group,iso){ const c=state.numbering[group]; const head=(c.prefix||'')+(c.year?yy(iso):'');
   const body=String(c.next).padStart(c.pad||4,'0'); return head? head+'-'+body : body; }
-function parseTail(s){ const m=String(s).match(/(\d+)\s*$/); return m?parseInt(m[1],10):null; }
+function draftReservedNumber(s){ const m=String(s||'').match(/^DRAFT\(([^()|]+)\)$/i); return m?m[1]:null; }
+function isDraftNumber(s){ return /^DRAFT(?:\(|-)/i.test(String(s||'')); }
+function isOpenReservedDraft(){ return state.docType==='quotation' && !!currentHistoryId && isDraftNumber(currentHistoryId.split('|')[0]); }
+function parseTail(s){ const m=String(draftReservedNumber(s)||s).match(/(\d+)\s*$/); return m?parseInt(m[1],10):null; }
 function commitNumber(){ const g=groupOf(state.docType),c=state.numbering[g],tail=parseTail(state.doc.number);
   if(tail!=null && tail>=c.next){ c.next=tail+1; persistAll(); } }
 /* bump a group's "next" past the highest number already used in history (keeps numbers continuing forward) */
@@ -783,6 +787,10 @@ function renderTermsEditor(){ const g=calc().grand; $('#termsEditor').innerHTML=
 function syncInputs(){
   document.querySelectorAll('#form [data-k]').forEach(el=>{ const v=getPath(state,el.dataset.k); if(v!==undefined&&v!==null)el.value=v; });
   document.querySelectorAll('#copyChips .chip').forEach(c=>c.classList.toggle('on',c.dataset.copy===state.copy));
+  const draft=isOpenReservedDraft();
+  $('#draftNumberHelp').style.display=draft?'block':'none';
+  $('#form [data-k="doc.number"]').readOnly=draft;
+  $('#docType').disabled=draft;
   const lp=$('#logoPrev'); if(lp)lp.innerHTML=state.seller.logo?`<img src="${state.seller.logo}">`:'<span style="font-size:10px;color:var(--muted)">โลโก้</span>';
 }
 function toggleConditionalFields(){ const cfg=DOC_TYPES[state.docType];
@@ -943,7 +951,7 @@ function snapshot(){ const s=structuredClone(state); s.seller.logo=''; return s;
 function histById(id){ return history.find(h=>h.id===id); }
 function saveToHistory(silent){ if(DOC_TYPES[state.docType]?.compact && (!String(state.seller.taxId||'').trim() || state.vatMode==='none' || !state.items.some(i=>String(i.detail||'').trim()))){toast('ใบกำกับภาษีอย่างย่อต้องมีเลขผู้เสียภาษีของผู้ขาย รายการสินค้า และ VAT');return false;} if(!state.doc.number){ if(!silent)toast('กรุณาใส่เลขที่เอกสารก่อน'); return; }
   let candidate=state.doc.number+'|'+state.docType;
-  if(currentHistoryId!==candidate&&history.some(h=>h.number===state.doc.number)){ syncNextFromHistory(groupOf(state.docType)); state.doc.number=genNumber(groupOf(state.docType),state.doc.date); candidate=state.doc.number+'|'+state.docType; syncInputs(); renderPreview(); }
+  if(currentHistoryId!==candidate&&history.some(h=>h.number===state.doc.number||draftReservedNumber(h.number)===state.doc.number)){ syncNextFromHistory(groupOf(state.docType)); do { state.doc.number=genNumber(groupOf(state.docType),state.doc.date); if(!history.some(h=>h.number===state.doc.number||draftReservedNumber(h.number)===state.doc.number))break; state.numbering[groupOf(state.docType)].next++; }while(true); candidate=state.doc.number+'|'+state.docType; syncInputs(); renderPreview(); }
   const t=calc(); const entry={ id:state.doc.number+'|'+state.docType, savedAt:new Date().toISOString(),
     docType:state.docType, number:state.doc.number, buyerName:state.buyer.name, grandTotal:t.grand, data:snapshot() };
   const idx=history.findIndex(h=>h.id===entry.id); if(idx>=0)history[idx]=entry; else history.unshift(entry);
@@ -1036,11 +1044,11 @@ function downloadVatExcel(){ const month=$('#vatMonth').value||todayISO().slice(
 function openDoc(id){ const h=histById(id); if(!h)return; const live=state.seller.logo, liveNumbering=structuredClone(state.numbering);
   state=Object.assign(structuredClone(DEFAULT),structuredClone(h.data)); state.numbering=liveNumbering;
   if(!state.seller.logo)state.seller.logo=live||loadProfileLogo();
-  currentHistoryId=id; buildDocTypeSelect(); renderAll(); closeModals(); toast('เปิดเอกสาร '+h.number); }
+  currentHistoryId=id; draftBaseSavedAt=isDraftNumber(h.number)?h.savedAt:null; buildDocTypeSelect(); renderAll(); closeModals(); toast('เปิดเอกสาร '+h.number); }
 
 /* ===== follow-on / convert ===== */
 let convCtx={sourceId:null,target:null};
-function openConvert(id){ const h=histById(id); if(!h)return; convCtx={sourceId:id,target:null}; renderConvStep1(h); show('#convOverlay'); }
+function openConvert(id){ const h=histById(id); if(!h)return; if(isDraftNumber(h.number)){toast('กรุณาออกเลขจริงด้วยปุ่มพิมพ์ / บันทึก PDF ก่อน');return;} convCtx={sourceId:id,target:null}; renderConvStep1(h); show('#convOverlay'); }
 function renderConvStep1(h){ $('#convTitle').textContent='ออกเอกสารต่อจาก '+h.number;
   const targets=Object.entries(DOC_TYPES).filter(([k])=>k!==h.docType);
   $('#convBody').innerHTML=`<p class="conv-note">เลือกชนิดเอกสารที่จะสร้าง ระบบจะดึงข้อมูลลูกค้า/รายการจาก ${escapeHtml(h.number)} มาให้ และออกเลขใหม่ในชุดของเอกสารนั้นเอง</p>
@@ -1088,7 +1096,59 @@ $('#btnHistory').onclick=async()=>{ await syncShared(false); renderHistory($('#h
 $('#btnVatReport').onclick=async()=>{ await syncShared(false); $('#vatMonth').value=latestVatMonth(); renderVatReport(); show('#vatOverlay'); };
 $('#vatMonth').onchange=renderVatReport;
 $('#btnVatExcel').onclick=async()=>{ await syncShared(false); renderVatReport(); downloadVatExcel(); };
-$('#btnSaveHist').onclick=async()=>{ await syncShared(false); if(saveToHistory()===false)return; commitNumber(); await syncShared(true); };
+/* ===== reserved quotation drafts: atomic store revision check ===== */
+function prepareReservedDraftSave(remote, id, baseAt, doc, grand, finalize, now){
+  const source=remote.history.find(h=>h.id===id);
+  if(!source||!isDraftNumber(source.number)||source.docType!=='quotation')throw new Error('ร่างนี้ถูกออกเลขหรือลบแล้ว กรุณาเปิดประวัติใหม่');
+  if(source.savedAt!==baseAt)throw new Error('ร่างถูกแก้จากอีกหน้าต่าง กรุณาเปิดประวัติใหม่ก่อนบันทึก');
+  if(doc.doc.number!==source.number||doc.docType!=='quotation')throw new Error('เลขที่ร่างไม่ตรงกับที่จอง');
+  const reserved=draftReservedNumber(source.number);
+  if(finalize&&!reserved)throw new Error('ร่างเดิมไม่ได้จองเลข กรุณาติดต่อผู้ดูแลระบบ');
+  const p=structuredClone(remote), d=structuredClone(doc);
+  const n=finalize?reserved:source.number;
+  if(finalize&&(p.history.some(h=>h.id!==id&&(h.number===n||draftReservedNumber(h.number)===n))||Object.keys(p.deletedHistory||{}).some(k=>k.split('|')[0]===n)))throw new Error('เลขที่จองซ้ำกับเอกสารอื่น กรุณาติดต่อผู้ดูแลระบบ');
+  const savedAt=new Date(Math.max(Date.parse(now),Date.parse(source.savedAt)+1)).toISOString();
+  if(reserved){const c=p.numbering.quotation; c.next=Math.max(Number(c.next)||1,(parseTail(reserved)||0)+1);}
+  d.doc.number=n; d.numbering=structuredClone(p.numbering);
+  const entry={id:n+'|quotation',savedAt,docType:'quotation',number:n,buyerName:d.buyer.name,grandTotal:grand,data:d};
+  p.history=p.history.map(h=>h.id===id?entry:h);
+  p.savedAt=savedAt;
+  if(finalize){
+    p.deletedHistory={...(p.deletedHistory||{}),[id]:savedAt};
+    const key=x=>String(x||'').trim().toLowerCase();
+    const upsert=(list,rec)=>{if(!key(rec.name))return;const i=list.findIndex(x=>key(x.name)===key(rec.name));if(i>=0)list[i]=rec;else list.push(rec);};
+    upsert(p.customers,{name:d.buyer.name.trim(),address:d.buyer.address||'',taxId:d.buyer.taxId||'',contact:d.buyer.contact||''});
+    d.items.forEach(it=>upsert(p.products,{name:String(it.detail||'').split('\n')[0].trim(),detail:it.detail||'',unit:it.unit||'',price:num(it.price)}));
+  }
+  return {payload:p,entry};
+}
+async function saveReservedDraft(finalize){
+  if(draftSaving)return false;
+  if(!CLOUD_MODE||!cloudClient){toast('ต้องเชื่อมต่อฐานข้อมูลกลางเพื่อบันทึกร่างที่จองเลข');return false;}
+  const id=currentHistoryId, baseAt=draftBaseSavedAt, doc=snapshot(), grand=calc().grand;
+  draftSaving=true;
+  const controls=[...document.querySelectorAll('#form input,#form textarea,#form select,#form button,#docType,#btnPrint,#btnSaveHist,#btnNew,#btnHistory,#btnSettings,#btnVatReport')].map(el=>[el,el.disabled]);
+  controls.forEach(([el])=>el.disabled=true);
+  try{
+    if(activeSync)await activeSync;
+    const {data:row,error:readError}=await cloudClient.from('apcnc_document_store').select('payload,revision').eq('id',1).single();
+    if(readError)throw readError;
+    if(!validBackup(row?.payload))throw new Error('รูปแบบข้อมูลกลางไม่ถูกต้อง');
+    const {payload,entry}=prepareReservedDraftSave(row.payload,id,baseAt,doc,grand,finalize,new Date().toISOString());
+    const {data,error}=await cloudClient.rpc('apcnc_save_document_store',{p_payload:payload,p_expected_revision:Number(row.revision)});
+    if(error)throw error;
+    const result=Array.isArray(data)?data[0]:data;
+    cloudRevision=Number(result?.revision)||Number(row.revision)+1;
+    history=payload.history; deletedHistory=payload.deletedHistory||{}; customers=payload.customers;products=payload.products;
+    state.numbering=structuredClone(payload.numbering); state.doc.number=entry.number; currentHistoryId=entry.id;
+    draftBaseSavedAt=finalize?null:entry.savedAt;
+    persistAll(); renderHistory($('#histSearch').value); updateBackupUI(true);
+    toast(finalize?'ออกเลข '+entry.number+' เรียบร้อย':'บันทึกร่างแล้ว');
+    return true;
+  }catch(e){toast(e.code==='40001'?'พบข้อมูลใหม่จากอีกหน้าต่าง กรุณาเปิดร่างอีกครั้ง':('บันทึกไม่สำเร็จ: '+e.message));return false;}
+  finally{controls.forEach(([el,disabled])=>el.disabled=disabled);draftSaving=false;renderAll();}
+}
+$('#btnSaveHist').onclick=async()=>{ if(isOpenReservedDraft()){await saveReservedDraft(false);return;} await syncShared(false); if(saveToHistory()===false)return; commitNumber(); await syncShared(true); };
 $('#histSearch').oninput=e=>renderHistory(e.target.value);
 $('#btnSettings').onclick=async()=>{ await syncShared(false); renderSettings(); show('#setOverlay'); };
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeModals);
@@ -1220,7 +1280,7 @@ async function ensurePermission(h){ if(!h)return false; const o={mode:'readwrite
   try{ if((await h.queryPermission(o))==='granted')return true; if((await h.requestPermission(o))==='granted')return true; }catch(e){} return false; }
 async function readShared(){ if(CLOUD_MODE){ const {data,error}=await cloudClient.from('apcnc_document_store').select('payload,revision').eq('id',1).single(); if(error)throw error; if(!validBackup(data&&data.payload))throw new Error('รูปแบบข้อมูลกลางไม่ถูกต้อง'); cloudRevision=Number(data.revision)||0; return data.payload; } if(SERVER_MODE){ const r=await fetch('/api/data?ts='+Date.now(),{cache:'no-store'}); if(!r.ok)throw new Error(await r.text()); const d=await r.json(); if(!validBackup(d))throw new Error('รูปแบบไฟล์ข้อมูลกลางไม่ถูกต้อง'); return d; } if(!backupHandle||!await ensurePermission(backupHandle))return null; const f=await backupHandle.getFile(); const d=JSON.parse(await f.text()); if(!validBackup(d))throw new Error('รูปแบบไฟล์ข้อมูลกลางไม่ถูกต้อง'); return d; }
 async function writeBackup(){ cloudConflict=false; try{ if(CLOUD_MODE){ const {data,error}=await cloudClient.rpc('apcnc_save_document_store',{p_payload:currentData(),p_expected_revision:cloudRevision}); if(error){ if(error.code==='40001')cloudConflict=true; throw error; } const row=Array.isArray(data)?data[0]:data; cloudRevision=Number(row&&row.revision)||cloudRevision+1; updateBackupUI(true); dirtyCustomers.clear(); dirtyProducts.clear(); dirtyNumberGroups.clear(); profileDirty=false; return true; } if(SERVER_MODE){ const r=await fetch('/api/data',{method:'POST',headers:{'Content-Type':'application/json'},body:backupPayload()}); if(!r.ok)throw new Error(await r.text()); updateBackupUI(true); dirtyCustomers.clear(); dirtyProducts.clear(); dirtyNumberGroups.clear(); profileDirty=false; return true; } if(backupHandle&&await ensurePermission(backupHandle)){ const w=await backupHandle.createWritable(); await w.write(backupPayload()); await w.close(); updateBackupUI(true); dirtyCustomers.clear(); dirtyProducts.clear(); dirtyNumberGroups.clear(); profileDirty=false; return true; } }catch(e){ updateBackupUI(false,cloudConflict?'พบข้อมูลใหม่จากอีกหน้าต่าง · กำลังรวมข้อมูลอีกครั้ง':'ซิงก์ไม่สำเร็จ: '+e.message); } return false; }
-async function syncShared(writeAfter,notify){ if(activeSync)return activeSync; activeSync=(async()=>{ try{ if(!hasSharedSource())return false; let remote=await readShared(); if(!remote)return false; mergeShared(remote); if(writeAfter){ if(!await writeBackup()){ if(!(CLOUD_MODE&&cloudConflict))return false; remote=await readShared(); mergeShared(remote); if(!await writeBackup())return false; } } else updateBackupUI(false,(CLOUD_MODE?'อ่านฐานข้อมูลกลางล่าสุดแล้ว':'อ่านข้อมูลกลางล่าสุดแล้ว')+' · '+history.length+' เอกสาร'); renderPreview(); renderHistory($('#histSearch')?$('#histSearch').value:''); if(notify)toast('ซิงก์ข้อมูลกลางแล้ว'); return true; }catch(e){ updateBackupUI(false,'ซิงก์ไม่สำเร็จ: '+e.message); return false; } })(); try{return await activeSync;}finally{activeSync=null;} }
+async function syncShared(writeAfter,notify){ if(draftSaving)return false; if(activeSync)return activeSync; activeSync=(async()=>{ try{ if(!hasSharedSource())return false; let remote=await readShared(); if(!remote)return false; mergeShared(remote); if(writeAfter){ if(!await writeBackup()){ if(!(CLOUD_MODE&&cloudConflict))return false; remote=await readShared(); mergeShared(remote); if(!await writeBackup())return false; } } else updateBackupUI(false,(CLOUD_MODE?'อ่านฐานข้อมูลกลางล่าสุดแล้ว':'อ่านข้อมูลกลางล่าสุดแล้ว')+' · '+history.length+' เอกสาร'); renderPreview(); renderHistory($('#histSearch')?$('#histSearch').value:''); if(notify)toast('ซิงก์ข้อมูลกลางแล้ว'); return true; }catch(e){ updateBackupUI(false,'ซิงก์ไม่สำเร็จ: '+e.message); return false; } })(); try{return await activeSync;}finally{activeSync=null;} }
 function downloadBackup(){ try{ const blob=new Blob([backupPayload()],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='APCNC-backup.json'; a.click(); URL.revokeObjectURL(a.href); }catch(e){} }
 async function autoBackup(){ try{
   if(!hasSharedSource()){ toast('กรุณาเลือกไฟล์ข้อมูลกลางในเมนูตั้งค่า'); return false; }
@@ -1273,7 +1333,7 @@ async function writeExcel(){ try{ if(excelHandle&&await ensurePermission(excelHa
 function downloadExcel(){ try{ const blob=new Blob([excelBytes()],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='APCNC-database.xlsx'; a.click(); URL.revokeObjectURL(a.href); }catch(e){ toast('สร้างไฟล์ Excel ไม่สำเร็จ'); } }
 async function autoExcel(){ try{ if(excelHandle){ await writeExcel(); return; } if(window.showSaveFilePicker){ await chooseExcelLocation(); } }catch(e){} }
 
-$('#btnPrint').onclick=async()=>{ await syncShared(false); rememberCustomer(); rememberProducts(); if(saveToHistory(true)===false)return; commitNumber(); fillItemsTable(); const synced=await autoBackup(); if(!synced&&!confirm('ยังซิงก์ไฟล์ข้อมูลกลางไม่สำเร็จ ต้องการพิมพ์ต่อหรือไม่?'))return; fillItemsTable(); window.print(); };
+$('#btnPrint').onclick=async()=>{ if(isOpenReservedDraft()){if(await saveReservedDraft(true)){fillItemsTable();window.print();}return;} await syncShared(false); rememberCustomer(); rememberProducts(); if(saveToHistory(true)===false)return; commitNumber(); fillItemsTable(); const synced=await autoBackup(); if(!synced&&!confirm('ยังซิงก์ไฟล์ข้อมูลกลางไม่สำเร็จ ต้องการพิมพ์ต่อหรือไม่?'))return; fillItemsTable(); window.print(); };
 
 /* ===== toast ===== */
 function toast(msg){ const el=$('#toast'); el.textContent=msg; el.classList.add('show'); clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove('show'),2200); }

@@ -53,6 +53,8 @@
       #${HEADER_ID} .apsh-adminbar-label{flex:0 0 auto;margin-right:3px;color:#f6a623;font-size:12px;font-weight:700;white-space:nowrap}
       #${HEADER_ID} .apsh-adminlink{flex:0 0 auto;min-height:34px;padding:0 12px;border:1px solid #405366;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;background:#111c26;color:#f4f7fb;font-size:12px;font-weight:700;white-space:nowrap}
       #${HEADER_ID} .apsh-adminlink:hover,#${HEADER_ID} .apsh-adminlink[aria-current='page']{border-color:#f6a623;color:#ffc35b;background:#18222c}
+      #${HEADER_ID} .apsh-adminlink.apsh-cnc-sim{background:#196887;border-color:#58b7dd;color:#fff}
+      #${HEADER_ID} .apsh-adminlink.apsh-cnc-sim:hover,#${HEADER_ID} .apsh-adminlink.apsh-cnc-sim:focus-visible{background:#277e9f;border-color:#7bd4ff;color:#fff}
       #${HEADER_ID} .apsh-adminbar button.apsh-adminlink{font-family:inherit;cursor:pointer}
       @media(max-width:1120px){#${HEADER_ID} .apsh-inner{gap:14px;padding-left:14px;padding-right:14px}#${HEADER_ID} .apsh-nav{gap:18px}#${HEADER_ID} .apsh-nav a{font-size:12px}#${HEADER_ID} .apsh-brand span{display:none}}
       @media(max-width:760px){#${HEADER_ID} .apsh-notify-wrap{position:static}#${HEADER_ID} .apsh-notify-panel{position:fixed;left:12px;right:12px;top:142px;width:auto;max-height:min(55vh,420px)}#${HEADER_ID} .apsh-inner{min-height:0;display:grid;grid-template-columns:auto 1fr;gap:8px 12px;padding:10px 12px}#${HEADER_ID} .apsh-brand{grid-column:1}#${HEADER_ID} .apsh-actions{grid-column:2;justify-self:end}#${HEADER_ID} .apsh-nav{grid-column:1/-1;width:100%;gap:20px;padding-top:2px}#${HEADER_ID} .apsh-nav a{padding:7px 0 5px;font-size:12px}#${HEADER_ID} .apsh-brand img{width:40px;height:40px}#${HEADER_ID} .apsh-brand span{display:inline}#${HEADER_ID} .apsh-btn{min-height:34px;padding:0 10px;font-size:11px}#${HEADER_ID} .apsh-adminbar{padding:8px 12px 10px;gap:7px}}
@@ -111,6 +113,7 @@
       <div class="apsh-adminbar" aria-label="เครื่องมือแอดมิน">
         <span class="apsh-adminbar-label">เครื่องมือแอดมิน</span>
         <a class="apsh-adminlink" href="admin.html">สมาชิก</a>
+        <a class="apsh-adminlink apsh-cnc-sim" href="admin-cnc-simulator.html">CNC Simulator</a>
         <a class="apsh-adminlink" href="admin-ai-render.html">AI Render</a>
         <a class="apsh-adminlink" href="admin-documents.html">ออกเอกสาร</a>
         <a class="apsh-adminlink" href="admin-products.html">สินค้า</a>

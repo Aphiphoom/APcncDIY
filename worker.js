@@ -627,13 +627,13 @@ export default {
       const auth = await requireAdmin(request, env);
       if (auth.error) return auth.error;
       if (!env.CNC_SIMULATOR_PRIVATE) return json({ error: "private_storage_unavailable" }, 503);
-      const bytes = 11185867;
-      const keys = Array.from({length:22}, (_, i) => i === 0 ? "B52-admin-v8/part-000" : "B52-admin-v7/part-" + String(i).padStart(3, "0"));
+      const bytes = 11193659;
+      const keys = ["B53-admin-v9/part-000","B53-admin-v9/part-001","B53-admin-v9/part-002","B52-admin-v7/part-002","B52-admin-v7/part-003","B52-admin-v7/part-004","B52-admin-v7/part-005","B52-admin-v7/part-006","B52-admin-v7/part-007","B52-admin-v7/part-008","B52-admin-v7/part-009","B52-admin-v7/part-010","B52-admin-v7/part-011","B52-admin-v7/part-012","B52-admin-v7/part-013","B52-admin-v7/part-014","B52-admin-v7/part-015","B52-admin-v7/part-016","B52-admin-v7/part-017","B53-admin-v9/part-003","B53-admin-v9/part-004","B53-admin-v9/part-005","B53-admin-v9/part-006"];
       const headers = {
         "Content-Type": "application/octet-stream",
         "Content-Length": String(bytes),
         "Cache-Control": "private, no-store, max-age=0",
-        "Content-Disposition": 'attachment; filename="AP-CNC-B52-Admin-Simulator.html"',
+        "Content-Disposition": 'attachment; filename="AP-CNC-B53-Admin-Simulator.html"',
         "X-Content-Type-Options": "nosniff",
         "X-Robots-Tag": "noindex, nofollow",
         "Vary": "Authorization"

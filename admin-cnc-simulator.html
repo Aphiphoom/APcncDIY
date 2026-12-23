@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>CNC Simulator | Admin | AP CNC DIY</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.1/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#111721;color:#edf4fa;font:16px system-ui,sans-serif}
+#bar{height:47px;display:flex;align-items:center;gap:12px;padding:8px 14px;background:#192531;border-bottom:1px solid #405163}
+#bar a{color:#9ddfff;text-decoration:none;font-weight:bold}#bar span{color:#90bca8;font-size:13px;margin-left:auto}
+#gate{margin:44px auto;padding:24px;max-width:500px;line-height:1.6;text-align:center}
+#sim{width:100%;height:calc(100dvh - 47px);border:0;display:block;background:#111721}#sim[hidden]{display:none}
+</style>
+</head>
+<body>
+<div id="bar"><a href="admin.html">‹ Admin</a><b>CNC Simulator</b><span>ADMIN ONLY</span></div>
+<div id="gate" role="status">กำลังตรวจสิทธิ์ Admin...</div>
+<iframe id="sim" title="CNC B47 Simulator" sandbox="allow-scripts" referrerpolicy="no-referrer" hidden></iframe>
+<script src="auth-client.js?v=20260928-1945"></script>
+<script src="admin-cnc-simulator.js?v=20261223-1"></script>
+</body></html>

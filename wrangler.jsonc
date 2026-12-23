@@ -11,6 +11,10 @@
     {
       "binding": "PRODUCT_IMAGES",
       "bucket_name": "apcncdiy-assets"
+    },
+    {
+      "binding": "CNC_SIMULATOR_PRIVATE",
+      "bucket_name": "apcncdiy-cnc-simulator-private"
     }
   ],
   "vars": {

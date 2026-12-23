@@ -620,6 +620,36 @@ export default {
     if (request.method === "GET" && url.pathname === "/product-detail.html") {
       return productSeoResponse(request,env,url);
     }
+    if (url.pathname === "/api/admin/cnc-simulator/b47") {
+      if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "method_not_allowed" }, 405);
+      // Both the geometry and the simulator implementation stay in a private R2 bucket.
+      // Authorization is verified server-side on every request; never trust a browser role flag.
+      const auth = await requireAdmin(request, env);
+      if (auth.error) return auth.error;
+      if (!env.CNC_SIMULATOR_PRIVATE) return json({ error: "private_storage_unavailable" }, 503);
+      const bytes = 11268233;
+      const keys = Array.from({length:22}, (_, i) => "B47-admin-v1/part-" + String(i).padStart(3, "0"));
+      const headers = {
+        "Content-Type": "application/octet-stream",
+        "Content-Length": String(bytes),
+        "Cache-Control": "private, no-store, max-age=0",
+        "Content-Disposition": 'attachment; filename="AP-CNC-B47-Admin-Simulator.html"',
+        "X-Content-Type-Options": "nosniff",
+        "X-Robots-Tag": "noindex, nofollow",
+        "Vary": "Authorization"
+      };
+      try {
+        // Check every part before serving. The immutable key prefix allows a clean model version switch.
+        const objects = await Promise.all(keys.map(key => request.method === "HEAD" ? env.CNC_SIMULATOR_PRIVATE.head(key) : env.CNC_SIMULATOR_PRIVATE.get(key)));
+        if (objects.some(o => !o) || objects.reduce((sum,o) => sum + o.size,0) !== bytes) return json({error:"simulator_model_unavailable"},503);
+        if (request.method === "HEAD") return new Response(null,{headers});
+        const chunks = await Promise.all(objects.map(o => o.arrayBuffer()));
+        return new Response(new Blob(chunks),{headers});
+      } catch (e) {
+        console.error("private CNC simulator read failed",e?.message || "unknown");
+        return json({error:"simulator_model_unavailable"},503);
+      }
+    }
     if (url.pathname === "/api/shop-orders/slip") {
       if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
       return uploadShopSlip(request, env, executionContext);

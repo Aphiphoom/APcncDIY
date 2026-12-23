@@ -627,8 +627,8 @@ export default {
       const auth = await requireAdmin(request, env);
       if (auth.error) return auth.error;
       if (!env.CNC_SIMULATOR_PRIVATE) return json({ error: "private_storage_unavailable" }, 503);
-      const bytes = 11275866;
-      const keys = Array.from({length:22}, (_, i) => i === 0 ? "B47-admin-v3/part-000" : "B47-admin-v1/part-" + String(i).padStart(3, "0"));
+      const bytes = 11276010;
+      const keys = Array.from({length:22}, (_, i) => i === 0 ? "B47-admin-v4/part-000" : "B47-admin-v1/part-" + String(i).padStart(3, "0"));
       const headers = {
         "Content-Type": "application/octet-stream",
         "Content-Length": String(bytes),

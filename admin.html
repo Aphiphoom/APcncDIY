@@ -33,6 +33,8 @@
     body.page-admin .admin-brand-logo{width:42px;height:42px;display:block;border-radius:9px;object-fit:contain;background:#fff;box-shadow:0 0 10px rgba(255,255,255,.18);flex:0 0 auto}
     body.page-admin .access-card .admin-brand-logo{margin:0 auto 10px}
     body.page-admin .member-count{color:var(--amber);font-weight:800}
+    body.page-admin .cnc-simulator-entry{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:8px 14px;border:1px solid #58b7dd;border-radius:7px;background:#196887;color:#fff;font-weight:800;white-space:nowrap;text-decoration:none;flex-shrink:0}
+    body.page-admin .cnc-simulator-entry:hover,body.page-admin .cnc-simulator-entry:focus-visible{background:#277e9f;color:#fff;outline:2px solid #7bd4ff;outline-offset:2px}
 
     @media(max-width:860px){
       body.page-admin{overflow:auto}
@@ -61,6 +63,7 @@
     @media(max-width:520px){
       body.page-admin .topbar{flex-direction:column}
       body.page-admin .topbar-actions{width:100%;justify-content:flex-start}
+      body.page-admin .cnc-simulator-entry{flex:0 0 100%;min-height:44px}
       body.page-admin .admin-main{padding:10px 8px}
       body.page-admin .admin-panel{padding:14px}
       body.page-admin .credit-actions{grid-template-columns:1fr}
@@ -89,10 +92,10 @@
         </div>
       </div>
       <div class="topbar-actions">
+        <a id="btnCncSimulator" href="admin-cnc-simulator.html" class="mini cnc-simulator-entry">CNC Simulator</a>
         <span class="user-email" id="userEmail"></span>
         <a href="admin-ai-render.html" class="mini" style="text-decoration:none">AI Render</a>
         <a href="admin-runtime.html" class="mini" style="text-decoration:none">Runtime Management</a>
-        <a href="admin-cnc-simulator.html" class="mini" style="text-decoration:none">CNC Simulator</a>
         <a id="btnDocumentsAdmin" href="admin-documents.html" class="mini" style="text-decoration:none">ออกเอกสาร</a>
         <a id="btnProductsAdmin" href="admin-products.html" class="mini" style="text-decoration:none">จัดการสินค้า</a>
         <a id="btnShopAdmin" href="admin-shop.html" class="mini" style="text-decoration:none">ร้านค้า/ออเดอร์</a>

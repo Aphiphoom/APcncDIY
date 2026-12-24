@@ -12,7 +12,7 @@
     const { data, error } = await window.AuthClient.sb.auth.getSession();
     if (error || !data?.session?.access_token) throw new Error("session unavailable");
     if (!active) return;
-    gate.textContent = "กำลังโหลดโมเดล CNC B47 จากพื้นที่ส่วนตัว...";
+    gate.textContent = "กำลังโหลดโมเดล CNC จากพื้นที่ส่วนตัว...";
     const response = await fetch("/api/admin/cnc-simulator/b47", {
       headers: { Authorization: "Bearer " + data.session.access_token },
       cache: "no-store", credentials: "same-origin"
@@ -24,6 +24,7 @@
     if (!active) return;
     if (!markup.startsWith("<!doctype html>")) throw new Error("invalid model payload");
     // The sandboxed isolated document receives no account token or access to the parent.
+    frame.addEventListener("load", () => { if (active && !frame.hidden && (document.activeElement === document.body || document.activeElement === frame)) frame.focus(); }, { once: true });
     frame.srcdoc = markup;
     frame.hidden = false;
     gate.hidden = true;

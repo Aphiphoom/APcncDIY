@@ -665,6 +665,48 @@ export default {
         return json({error:"simulator_model_unavailable"},503);
       }
     }
+    if (url.pathname === "/api/cnc-simulator/public") {
+      if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "method_not_allowed" }, 405);
+      // Public demo allowlist: serve only this pre-approved visual package, never arbitrary/private object keys.
+      if (!env.CNC_SIMULATOR_PRIVATE) return json({ error: "private_storage_unavailable" }, 503);
+      const bytes = 199205;
+      const htmlBytes = 269269;
+      const acceptsGzip = (request.headers.get("Accept-Encoding") || "").split(",").some(v => /^gzip(?:\s*;|\s*$)/i.test(v.trim()) && !/;\s*q\s*=\s*0(?:\.0*)?\s*$/i.test(v));
+      const keys = ["B60-public-v1/visual-demo.gz"];
+      const headers = {
+        "Content-Type": "application/octet-stream",
+        "Content-Length": String(acceptsGzip ? bytes : htmlBytes),
+        "Cache-Control": "public, max-age=300, no-transform",
+        "Content-Disposition": 'attachment; filename="AP-CNC-Public-Simulator.html"',
+        "X-Content-Type-Options": "nosniff",
+        "X-Robots-Tag": "noindex, nofollow",
+        "Vary": "Accept-Encoding"
+      };
+      if (acceptsGzip) headers["Content-Encoding"] = "gzip";
+      try {
+        // Check every part before serving. The immutable key prefix allows a clean model version switch.
+        if (request.method === "HEAD") {
+          const objects = await Promise.all(keys.map(key => env.CNC_SIMULATOR_PRIVATE.head(key)));
+          if (objects.some(o => !o) || objects.reduce((sum,o) => sum + o.size,0) !== bytes) return json({error:"simulator_model_unavailable"},503);
+          return new Response(null,{headers,encodeBody:"manual"});
+        }
+        const chunks = await Promise.all(keys.map(async key => {
+          const object = await env.CNC_SIMULATOR_PRIVATE.get(key);
+          if (!object) throw new Error("simulator part missing");
+          const chunk = await object.arrayBuffer();
+          if (chunk.byteLength !== object.size) throw new Error("simulator part size mismatch");
+          return chunk;
+        }));
+        if (chunks.reduce((sum,c)=>sum+c.byteLength,0)!==bytes) return json({error:"simulator_model_unavailable"},503);
+        const blob = new Blob(chunks);
+        if (acceptsGzip) return new Response(blob,{headers,encodeBody:"manual"});
+        delete headers["Content-Length"];
+        return new Response(blob.stream().pipeThrough(new DecompressionStream("gzip")),{headers});
+      } catch (e) {
+        console.error("public CNC simulator read failed",e?.message || "unknown");
+        return json({error:"simulator_model_unavailable"},503);
+      }
+    }
     if (url.pathname === "/api/shop-orders/slip") {
       if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
       return uploadShopSlip(request, env, executionContext);

@@ -101,7 +101,7 @@
   }
 
   function currentLink(path){
-    return currentPageKey()===path.toLowerCase().replace(/\.html$/,'');
+    return currentPageKey()===(path.split('/').pop()||'index.html').toLowerCase().replace(/\.html$/,'');
   }
 
   function buildHeader(){
@@ -134,6 +134,7 @@
         <nav class="apsh-nav" aria-label="เมนูหลัก">
           <a href="index.html">หน้าแรก</a>
           <a href="products.html">สินค้า</a>
+          <a href="/cnc-simulator">CNC Simulator</a>
           <a href="ap-cabinet-pro.html">AP Cabinet Pro</a>
           <a href="marketplace.html">Marketplace</a>
           <a href="about.html">เกี่ยวกับเรา</a>

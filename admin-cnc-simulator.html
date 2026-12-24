@@ -7,25 +7,22 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.1/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
 <style>
-:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#111721;color:#edf4fa;font:16px system-ui,sans-serif}
-#bar{height:47px;display:flex;align-items:center;gap:12px;padding:8px 14px;background:#192531;border-bottom:1px solid #405163}
-#bar a{color:#9ddfff;text-decoration:none;font-weight:bold}#bar span{color:#90bca8;font-size:13px;margin-left:auto}
-#gate{margin:44px auto;padding:24px;max-width:500px;line-height:1.6;text-align:center}
-#sim{width:100%;height:calc(100dvh - 47px);border:0;display:block;background:#111721}#sim[hidden]{display:none}
-/* Fill the browser viewport without a second page scrollbar. */
-html,body{height:100%;height:100dvh;overflow:hidden}
-body{display:flex;flex-direction:column}
-#bar{flex:0 0 auto;height:42px;min-height:42px;padding:6px 14px}
-#sim{flex:1 1 0%;min-height:0;height:0;width:100%;display:block}
+@import url('https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap');
+:root{color-scheme:dark}*{box-sizing:border-box}
+html,body{height:100%;height:100dvh;overflow:hidden;margin:0}
+body{display:flex;flex-direction:column;background:#111721;color:#edf4fa;font:16px 'Kanit',system-ui,sans-serif}
+button,input,select,textarea{font-family:'Kanit',system-ui,sans-serif}
+/* Use the same live site header as the main pages; allow its responsive height. */
+#apSiteHeader{flex:0 0 auto;min-width:0}
+#gate{margin:44px auto;padding:24px;max-width:500px;min-height:0;line-height:1.6;text-align:center;overflow:auto}
+#sim{flex:1 1 0%;min-height:0;height:0;width:100%;border:0;display:block;background:#111721}
 #sim[hidden]{display:none}
-#gate{overflow:auto;max-height:calc(100% - 42px)}
-@media(max-width:780px){#bar{height:47px;min-height:47px}}
 </style>
 </head>
 <body>
-<div id="bar"><a href="admin.html">‹ Admin</a><b>CNC Simulator</b><span>ADMIN ONLY</span></div>
 <div id="gate" role="status">กำลังตรวจสิทธิ์ Admin...</div>
 <iframe id="sim" title="CNC Simulator" sandbox="allow-scripts" referrerpolicy="no-referrer" hidden></iframe>
 <script src="auth-client.js?v=20260928-1945"></script>
+<script src="site-header.js?v=20261223-cnc-sim-2"></script>
 <script src="admin-cnc-simulator.js?v=20261224-11"></script>
 </body></html>

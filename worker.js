@@ -627,10 +627,10 @@ export default {
       const auth = await requireAdmin(request, env);
       if (auth.error) return auth.error;
       if (!env.CNC_SIMULATOR_PRIVATE) return json({ error: "private_storage_unavailable" }, 503);
-      const bytes = 7956595;
-      const htmlBytes = 11636703;
+      const bytes = 7956871;
+      const htmlBytes = 11636925;
       const acceptsGzip = (request.headers.get("Accept-Encoding") || "").split(",").some(v => /^gzip(?:\s*;|\s*$)/i.test(v.trim()) && !/;\s*q\s*=\s*0(?:\.0*)?\s*$/i.test(v));
-      const keys = ["B60-admin-v13-packed/group-00","B60-admin-v13-packed/group-01","B60-admin-v13-packed/group-02","B60-admin-v13-packed/group-03"];
+      const keys = ["B60-admin-v14-packed/group-00","B60-admin-v14-packed/group-01","B60-admin-v14-packed/group-02","B60-admin-v14-packed/group-03"];
       const headers = {
         "Content-Type": "application/octet-stream",
         "Content-Length": String(acceptsGzip ? bytes : htmlBytes),
@@ -669,10 +669,10 @@ export default {
       if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "method_not_allowed" }, 405);
       // Public demo allowlist: serve only this pre-approved visual package, never arbitrary/private object keys.
       if (!env.CNC_SIMULATOR_PRIVATE) return json({ error: "private_storage_unavailable" }, 503);
-      const bytes = 199205;
-      const htmlBytes = 269269;
+      const bytes = 7956864;
+      const htmlBytes = 11636925;
       const acceptsGzip = (request.headers.get("Accept-Encoding") || "").split(",").some(v => /^gzip(?:\s*;|\s*$)/i.test(v.trim()) && !/;\s*q\s*=\s*0(?:\.0*)?\s*$/i.test(v));
-      const keys = ["B60-public-v1/visual-demo.gz"];
+      const keys = ["B60-public-v2-detailed/group-00","B60-public-v2-detailed/group-01","B60-public-v2-detailed/group-02","B60-public-v2-detailed/group-03"];
       const headers = {
         "Content-Type": "application/octet-stream",
         "Content-Length": String(acceptsGzip ? bytes : htmlBytes),

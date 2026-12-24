@@ -627,24 +627,39 @@ export default {
       const auth = await requireAdmin(request, env);
       if (auth.error) return auth.error;
       if (!env.CNC_SIMULATOR_PRIVATE) return json({ error: "private_storage_unavailable" }, 503);
-      const bytes = 11632114;
-      const keys = ["B59-admin-v10/part-000","B59-admin-v10/part-001","B59-admin-v10/part-002","B53-admin-v9/part-002","B52-admin-v7/part-002","B52-admin-v7/part-003","B52-admin-v7/part-004","B52-admin-v7/part-005","B52-admin-v7/part-006","B52-admin-v7/part-007","B52-admin-v7/part-008","B52-admin-v7/part-009","B52-admin-v7/part-010","B52-admin-v7/part-011","B52-admin-v7/part-012","B52-admin-v7/part-013","B52-admin-v7/part-014","B52-admin-v7/part-015","B52-admin-v7/part-016","B52-admin-v7/part-017","B53-admin-v9/part-003","B53-admin-v9/part-004","B53-admin-v9/part-005","B59-admin-v10/part-003","B59-admin-v10/part-004"];
+      const bytes = 7992337;
+      const htmlBytes = 11636099;
+      const acceptsGzip = (request.headers.get("Accept-Encoding") || "").split(",").some(v => /^gzip(?:\s*;|\s*$)/i.test(v.trim()) && !/;\s*q\s*=\s*0(?:\.0*)?\s*$/i.test(v));
+      const keys = ["B59-admin-v11-packed/group-00","B59-admin-v11-packed/group-01","B59-admin-v11-packed/group-02","B59-admin-v11-packed/group-03"];
       const headers = {
         "Content-Type": "application/octet-stream",
-        "Content-Length": String(bytes),
-        "Cache-Control": "private, no-store, max-age=0",
+        "Content-Length": String(acceptsGzip ? bytes : htmlBytes),
+        "Cache-Control": "private, no-store, max-age=0, no-transform",
         "Content-Disposition": 'attachment; filename="AP-CNC-B59-Admin-Simulator.html"',
         "X-Content-Type-Options": "nosniff",
         "X-Robots-Tag": "noindex, nofollow",
-        "Vary": "Authorization"
+        "Vary": "Authorization, Accept-Encoding"
       };
+      if (acceptsGzip) headers["Content-Encoding"] = "gzip";
       try {
         // Check every part before serving. The immutable key prefix allows a clean model version switch.
-        const objects = await Promise.all(keys.map(key => request.method === "HEAD" ? env.CNC_SIMULATOR_PRIVATE.head(key) : env.CNC_SIMULATOR_PRIVATE.get(key)));
-        if (objects.some(o => !o) || objects.reduce((sum,o) => sum + o.size,0) !== bytes) return json({error:"simulator_model_unavailable"},503);
-        if (request.method === "HEAD") return new Response(null,{headers});
-        const chunks = await Promise.all(objects.map(o => o.arrayBuffer()));
-        return new Response(new Blob(chunks),{headers});
+        if (request.method === "HEAD") {
+          const objects = await Promise.all(keys.map(key => env.CNC_SIMULATOR_PRIVATE.head(key)));
+          if (objects.some(o => !o) || objects.reduce((sum,o) => sum + o.size,0) !== bytes) return json({error:"simulator_model_unavailable"},503);
+          return new Response(null,{headers,encodeBody:"manual"});
+        }
+        const chunks = await Promise.all(keys.map(async key => {
+          const object = await env.CNC_SIMULATOR_PRIVATE.get(key);
+          if (!object) throw new Error("simulator part missing");
+          const chunk = await object.arrayBuffer();
+          if (chunk.byteLength !== object.size) throw new Error("simulator part size mismatch");
+          return chunk;
+        }));
+        if (chunks.reduce((sum,c)=>sum+c.byteLength,0)!==bytes) return json({error:"simulator_model_unavailable"},503);
+        const blob = new Blob(chunks);
+        if (acceptsGzip) return new Response(blob,{headers,encodeBody:"manual"});
+        delete headers["Content-Length"];
+        return new Response(blob.stream().pipeThrough(new DecompressionStream("gzip")),{headers});
       } catch (e) {
         console.error("private CNC simulator read failed",e?.message || "unknown");
         return json({error:"simulator_model_unavailable"},503);

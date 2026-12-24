@@ -6,7 +6,7 @@
  try {
    gate.textContent = "กำลังโหลดโมเดล CNC...";
    // Public demo only; no login, token, or account cookies are passed to the model endpoint.
-   const response=await fetch("/api/cnc-simulator/public?v=1",{cache:"default",credentials:"omit"});
+   const response=await fetch("/api/cnc-simulator/public?v=2",{cache:"default",credentials:"omit"});
    if(!response.ok || !response.headers.get("Content-Type")?.includes("application/octet-stream"))throw Error("model load failed");
    const markup=await response.text();
    if(!markup.startsWith("<!doctype html>"))throw Error("invalid model payload");

@@ -627,19 +627,19 @@ export default {
       const auth = await requireAdmin(request, env);
       if (auth.error) return auth.error;
       if (!env.CNC_SIMULATOR_PRIVATE) return json({ error: "private_storage_unavailable" }, 503);
-      const bytes = 8003074;
-      const htmlBytes = 11704375;
+      const bytes = 8010466;
+      const htmlBytes = 11718995;
       const acceptsGzip = (request.headers.get("Accept-Encoding") || "").split(",").some(v => /^gzip(?:\s*;|\s*$)/i.test(v.trim()) && !/;\s*q\s*=\s*0(?:\.0*)?\s*$/i.test(v));
-      const keys = ["B60-admin-gcode-lab-v1-0-ffcc219a/group-00","B60-admin-gcode-lab-v1-0-ffcc219a/group-01","B60-admin-gcode-lab-v1-0-ffcc219a/group-02","B60-admin-gcode-lab-v1-0-ffcc219a/group-03"];
+      const keys = ["B60-admin-gcode-lab-v1-1-9e719505/group-00","B60-admin-gcode-lab-v1-1-9e719505/group-01","B60-admin-gcode-lab-v1-1-9e719505/group-02","B60-admin-gcode-lab-v1-1-9e719505/group-03"];
       const headers = {
         "Content-Type": "application/octet-stream",
         "Content-Length": String(acceptsGzip ? bytes : htmlBytes),
         "Cache-Control": "private, no-store, max-age=0, no-transform",
-        "Content-Disposition": 'attachment; filename="AP-CNC-B60-GCode-Verification-Lab-1.0-DEV.html"',
+        "Content-Disposition": 'attachment; filename="AP-CNC-B60-GCode-Verification-Lab-1.1-DEV.html"',
         "X-Content-Type-Options": "nosniff",
         "X-Robots-Tag": "noindex, nofollow",
         "Vary": "Authorization, Accept-Encoding",
-        "X-AP-CNC-Simulator-Revision": "B60-GCode-Lab-1.0-DEV"
+        "X-AP-CNC-Simulator-Revision": "B60-GCode-Lab-1.1-DEV"
       };
       if (acceptsGzip) headers["Content-Encoding"] = "gzip";
       try {

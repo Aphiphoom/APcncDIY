@@ -17,6 +17,15 @@
       "bucket_name": "apcncdiy-cnc-simulator-private"
     }
   ],
+  // Static-page preview only. No production R2 bindings or credentials.
+  "previews": {
+    "vars": {
+      "PRODUCT_IMAGE_PUBLIC_BASE": "https://preview.invalid",
+      "SUPABASE_URL": "https://preview.invalid",
+      "SUPABASE_PUBLISHABLE_KEY": "preview-disabled"
+    },
+    "r2_buckets": []
+  },
   "vars": {
     "PRODUCT_IMAGE_PUBLIC_BASE": "https://storage.apcncdiy.com",
     "SUPABASE_URL": "https://modbgnzikhrdvrcxnzqy.supabase.co",

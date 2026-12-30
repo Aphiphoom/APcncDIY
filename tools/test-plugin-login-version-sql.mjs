@@ -8,7 +8,7 @@ const rpc='select public.record_apcp_plugin_login_version($1)';
 const table='apcp_telemetry_private.plugin_login_versions';
 try {
  await db.exec(`CREATE ROLE anon; CREATE ROLE authenticated; CREATE SCHEMA auth; CREATE TABLE auth.users(id uuid primary key); CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$; INSERT INTO auth.users VALUES ('${a}'),('${b}');`);
- await db.exec(fs.readFileSync(new URL('../supabase/plugin_login_version_candidate.sql',import.meta.url),'utf8'));
+ await db.exec(fs.readFileSync(new URL('../supabase/migrations/20261230082441_record_apcp_latest_plugin_login_version.sql',import.meta.url),'utf8'));
  const role=async (r,id='')=>{await db.exec('RESET ROLE; SET ROLE '+r);await db.query("select set_config('request.jwt.claim.sub',$1,false)",[id])};
  await role('anon');await assert.rejects(db.query(rpc,['2.3.048']));
  await role('authenticated');await assert.rejects(db.query(rpc,['2.3.048']));

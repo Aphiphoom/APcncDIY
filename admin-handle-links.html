@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>จัดการลิงก์มือจับ BOM | AP CNC DIY</title><link rel="stylesheet" href="styles.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.1/dist/umd/supabase.js"></script><script src="config.js"></script><script defer src="auth-client.js"></script><script defer src="admin-handle-links.js"></script>
+<style>
+body{display:block;overflow:auto;height:auto;min-height:100vh;background:#121a23;color:#edf2f7}
+main{max-width:1160px;margin:auto;padding:24px}a{color:#f6c56c}h1{margin:16px 0 6px}#app[hidden]{display:none}
+p{overflow-wrap:anywhere;color:#b8c5d1} .controls{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:20px 0}
+input,button{padding:10px;border-radius:6px;border:1px solid #61778b;background:#27394b;color:#fff}
+input[type=checkbox]{width:22px;height:22px;accent-color:#f6a623}button{cursor:pointer;font-weight:bold}button:disabled{opacity:.5;cursor:not-allowed}
+#search{min-width:260px;flex:1}#rows{display:grid;gap:8px}.row{display:grid;grid-template-columns:215px minmax(190px,1fr) 85px 110px;gap:10px;align-items:center;padding:12px;background:#1b2836;border:1px solid #526477;border-radius:9px}
+.row input[type=text]{width:100%;min-width:0;box-sizing:border-box}.sku{font-size:12px;color:#f6c56c}.row label{display:flex;align-items:center;gap:7px}.row .status{grid-column:2/-1;font-size:13px;color:#f6c56c;min-height:15px}
+@media(max-width:660px){main{padding:12px}.row{grid-template-columns:1fr 1fr}.identity,.row input[type=text]{grid-column:1/-1}.row .status{grid-column:1/-1}.controls>*{max-width:100%}}
+</style></head><body><main><a href="admin.html">‹ Admin</a><h1>จัดการลิงก์มือจับ BOM</h1>
+<p id="status" role="status">กำลังตรวจสอบสิทธิ์...</p><div id="app" hidden><p>กำหนดลิงก์ HTTPS ให้มือจับแต่ละรุ่น SKU ที่ตรงกัน แสดงใน BOM เมื่อเปิดใช้งานเท่านั้น ไม่ตั้งลิงก์ก็แสดงชื่อปกติ</p>
+<div class="controls"><input id="search" type="search" placeholder="ค้นหา SKU, ชื่อรุ่น หรือสี" aria-label="ค้นหามือจับ"><span id="count"></span></div>
+<div id="rows"></div></div></main></body></html>

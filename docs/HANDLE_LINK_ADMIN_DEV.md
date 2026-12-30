@@ -1,3 +1,7 @@
+# Integration verification update — 2026-12-30
+
+Aligned URL validators across SQL, Admin JS, Ruby and Runtime (ASCII public HTTPS, no local/private-syntax host, userinfo, unsafe whitespace/quotes/angles/backslash or nonstandard port; percent-encoded paths okay). Actual local PostgreSQL migration via PGlite 0.6.4 with simulated auth.uid/profile roles: 25 checks PASS. Anonymous and Pro read enabled links only, cannot write; Admin saves/disables/clears, cannot delete; constraints reject unknown SKU and malformed URLs. Admin Chromium 18 checks PASS again. Local SQL public output passed into actual Ruby BOM then real Chromium runtime; two same-SKU handles aggregated, disabled and custom plain, hinge row retained, toggle/click and exports PASS. Live Supabase migration and Admin page deploy remain unapplied. No samples persisted in production. Integration harness in sibling APCP-Handle-Link-Integration-20261230.
+
 # Handle-only BOM link administration — DEV, 2026-12-30
 Base: APcncDIY e092abf45ea21b4cce0e43771910818aa96cb4fe; branch dev/handle-links.
 The owner requested all catalogue handle SKUs and Admin management for optional external links. No other fitting groups, no changes to existing product listings, inventory, billing, login, G-code, or actual production service.

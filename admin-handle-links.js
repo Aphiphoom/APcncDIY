@@ -4,10 +4,10 @@ const state={items:[],stored:new Map(),rows:new Map()};
 const errors={url:'กรอกลิงก์ HTTPS ของหน้าสินค้าที่ถูกต้อง',empty:'ต้องใส่ลิงก์ก่อนเปิดใช้งาน'};
 function validUrl(value){
  const raw=String(value||'').trim();if(!raw)return null;
- if(raw.length>2048||/[<>\x22\x27]/.test(raw)||/[\s\\\x00-\x1f\x7f]/.test(raw)||!raw.startsWith('https://'))throw Error(errors.url);
+ if(raw.length>2048||/[^\x20-\x7e]/.test(raw)||/[<>\x22\x27]/.test(raw)||/[\s\\\x00-\x1f\x7f]/.test(raw)||!raw.startsWith('https://'))throw Error(errors.url);
  let u;try{u=new URL(raw)}catch(_){throw Error(errors.url)}
  const authority=raw.slice(8).split(/[/?#]/,1)[0];
- if(u.protocol!=='https:'||u.username||u.password||authority.includes('@')||
+ if(u.protocol!=='https:'||u.username||u.password||authority.includes('@')||/\.(?:localhost|local|internal)$/i.test(u.hostname)||
  !/^(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,63}(?::443)?$/.test(authority))throw Error(errors.url);
  return raw;
 }

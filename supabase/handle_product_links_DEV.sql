@@ -56,7 +56,8 @@ create table public.handle_product_links (
     url is null or (
       char_length(url) between 12 and 2048
       and url ~ '^https://([A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,63}(:443)?([/?#].*)?$'
-      and url !~ '[[:space:][:cntrl:]]'
+      and url !~ '[[:space:][:cntrl:]]' and octet_length(url)=char_length(url)
+      and url !~* '^https://[^/?#]*\.(localhost|local|internal)(:443)?([/?#]|$)'
       and position(chr(92) in url)=0
       and position(chr(34) in url)=0 and position(chr(39) in url)=0
       and position(chr(60) in url)=0 and position(chr(62) in url)=0

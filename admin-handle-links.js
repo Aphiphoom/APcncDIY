@@ -18,8 +18,8 @@ function filter(){
 }
 function row(item){
  const node=el('section');node.className='row';
- const identity=el('div');identity.className='identity';identity.append(el('strong',item.label||item.series),el('div',item.series+' · '+item.color));
- const sku=el('div',item.id);sku.className='sku';identity.append(sku);
+ const identity=el('div');identity.className='identity';const thumb=el('img');thumb.className='handle-thumb';thumb.alt=item.label||item.id;thumb.width=88;thumb.height=72;thumb.loading='lazy';thumb.decoding='async';thumb.src='assets/handle-link-images/'+encodeURIComponent(item.id)+'.webp';thumb.onerror=()=>{thumb.hidden=true};const identityText=el('div');identityText.className='identity-text';identityText.append(el('strong',item.label||item.series),el('div',item.series+' · '+item.color));identity.append(thumb,identityText);
+ const sku=el('div',item.id);sku.className='sku';identityText.append(sku);
  const current=state.stored.get(item.id)||{url:null,enabled:false}, input=el('input');input.type='text';input.inputMode='url';input.placeholder='https://…';input.maxLength=2048;input.value=current.url||'';input.setAttribute('aria-label','URL '+item.id);
  const label=el('label'),enabled=el('input');enabled.type='checkbox';enabled.checked=current.enabled===true;label.append(enabled,el('span','แสดง'));
  const save=el('button','บันทึก'),status=el('div','');status.className='status';status.setAttribute('role','status');

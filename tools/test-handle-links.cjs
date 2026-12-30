@@ -1,7 +1,7 @@
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),cp=require('node:child_process'),assert=require('node:assert/strict'),{pathToFileURL}=require('node:url');
 const root=path.resolve(__dirname,'..'),catalogue=JSON.parse(fs.readFileSync(path.join(root,'assets/handle-link-catalog.json'),'utf8')),script=fs.readFileSync(path.join(root,'admin-handle-links.js'),'utf8'),sql=fs.readFileSync(path.join(root,'supabase/handle_product_links_DEV.sql'),'utf8'),html=fs.readFileSync(path.join(root,'admin-handle-links.html'),'utf8').replace(/<script(?:\s[^>]*)?>[\s\S]*?<\/script>/gi,'').replace(/<link\b[^>]*>/gi,'');
 const chrome=process.env.CHROME_BIN||'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', temp=fs.mkdtempSync(path.join(os.tmpdir(),'apcp-handle-admin-'));
-assert.equal(catalogue.items.length,47);assert.equal(new Set(catalogue.items.map(x=>x.id)).size,47);for(const item of catalogue.items)assert(sql.includes("'"+item.id+"'"));
+assert.equal(catalogue.items.length,47);assert.equal(new Set(catalogue.items.map(x=>x.id)).size,47);for(const item of catalogue.items){assert(sql.includes("'"+item.id+"'"));const b=fs.readFileSync(path.join(root,'assets','handle-link-images',item.id+'.webp'));assert.equal(b.subarray(0,4).toString(),'RIFF');assert.equal(b.subarray(8,12).toString(),'WEBP');}
 assert.match(sql,/enable row level security/i);assert.match(sql,/for select to anon, authenticated using \(enabled and url is not null\)/);assert.match(sql,/for insert to authenticated with check \(\(select public\.ap_is_admin\(\)\)\)/);assert.match(sql,/for update to authenticated using \(\(select public\.ap_is_admin\(\)\)\)\s*with check \(\(select public\.ap_is_admin\(\)\)\)/);assert(!/grant .*delete/i.test(sql));assert(!/insert into public\.handle_product_links/i.test(sql));
 for(const admin of [false,true]){
 const bootstrap=`const admin=${admin},catalogue=${JSON.stringify(catalogue)},stats={query:0,fetch:0,save:[],checks:0},stored=new Map();
@@ -11,7 +11,7 @@ window.AuthClient={requireLogin:async()=>true,sb:{rpc:async(name)=>({data:name==
 `;
 const exercise=`(async()=>{try{await sleep();const app=document.getElementById("app"),rows=[...document.querySelectorAll(".row")];
 if(!admin){ok(app.hidden,"nonadmin hidden");ok(stats.fetch===0&&stats.query===0&&rows.length===0,"nonadmin never reads catalogue/data");done();return}
-ok(!app.hidden&&rows.length===47,"47 rows loaded");const first=rows[0],input=first.querySelector("input[type=text]"),enabled=first.querySelector("input[type=checkbox]"),save=first.querySelector("button"),status=first.querySelector(".status");
+ok(!app.hidden&&rows.length===47,"47 rows loaded");ok(rows.every((row,i)=>row.querySelector("img").getAttribute("src")==="assets/handle-link-images/"+catalogue.items[i].id+".webp"),"47 SKU-matched image sources");const first=rows[0],input=first.querySelector("input[type=text]"),enabled=first.querySelector("input[type=checkbox]"),save=first.querySelector("button"),status=first.querySelector(".status");
 ok(save.disabled&&input.value===""&&!enabled.checked,"blank disabled defaults");
 const change=(v,e)=>{input.value=v;enabled.checked=e;input.dispatchEvent(new Event("input"));enabled.dispatchEvent(new Event("change"))};
 for(const bad of ["javascript:alert(1)","http://seller.example/path","https://user:pass@seller.example/path","https://evil.example:65536","https://evil.example/space here","https://localhost","https://evil.example/<tag>"]){change(bad,true);save.click();await sleep();ok(stats.save.length===0,"reject "+bad)}
